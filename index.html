@@ -87,11 +87,13 @@
 
             <!-- Status badges & Mute button -->
             <div class="flex items-center gap-2">
-                <!-- Wake Lock status indicator -->
-                <div id="wakeLockBadge" title="Screen stays awake during active workouts" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-400">
-                    <span id="wakeLockDot" class="w-2 h-2 rounded-full bg-slate-600"></span>
-                    <span>Wake Lock</span>
-                </div>
+                <!-- Interactive Wake Lock toggle button (visible on all screen sizes) -->
+                <button id="wakeLockToggleBtn" type="button" aria-label="Toggle Screen Awake"
+                    title="Keep screen awake during workouts"
+                    class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 border border-slate-700/80 text-[11px] font-bold text-slate-300 transition">
+                    <span id="wakeLockDot" class="w-2 h-2 rounded-full bg-slate-500 transition-colors"></span>
+                    <span id="wakeLockLabel">Screen: OFF</span>
+                </button>
 
                 <!-- Sound toggle button -->
                 <button id="muteToggleBtn" type="button" aria-label="Toggle sound"
@@ -144,64 +146,87 @@
                     <select id="exerciseSelect" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-emerald-500">
                         <!-- Populated dynamically via JS -->
                     </select>
-                </div>
 
-                <!-- Custom exercise input (hidden by default) -->
-                <div id="customExerciseRow" class="hidden flex gap-2">
-                    <input id="customExerciseInput" type="text" placeholder="Enter exercise name (e.g., Dips)" maxlength="35"
-                        class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
-                    <button id="saveCustomExerciseBtn" type="button"
-                        class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold active:scale-95 transition">
-                        Save
+                    <!-- Delete custom exercise button (only visible when a custom exercise is selected) -->
+                    <button id="deleteCustomExerciseBtn" type="button" aria-label="Delete custom exercise" title="Delete custom exercise"
+                        class="hidden px-3 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 active:scale-95 border border-rose-700/60 text-rose-300 flex items-center justify-center gap-1.5 text-xs font-bold transition shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                        <span class="hidden sm:inline">Delete</span>
                     </button>
                 </div>
 
-                <!-- Level selector with - / + steppers -->
-                <div class="pt-1 border-t border-slate-800/80">
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label for="levelSelect" class="text-xs font-bold uppercase tracking-wider text-slate-400">Select Level</label>
+                <!-- Inline confirmation prompt for deleting a custom exercise -->
+                <div id="deleteExerciseConfirmBox" class="hidden bg-rose-950/60 border border-rose-500/40 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                    <span id="deleteExerciseConfirmText" class="text-xs text-rose-200 font-semibold truncate">Delete this exercise?</span>
+                    <div class="flex gap-1.5 shrink-0">
+                        <button id="cancelDeleteExerciseBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold text-slate-200">Cancel</button>
+                        <button id="confirmDeleteExerciseBtn" type="button" class="px-2.5 py-1 rounded-lg bg-rose-600 text-xs font-bold text-white">Delete</button>
+                    </div>
+                </div>
+
+                <!-- Custom exercise input & Manage Custom Exercises chips (hidden by default) -->
+                <div id="customExerciseRow" class="hidden flex flex-col gap-2 bg-slate-950/60 border border-slate-800 rounded-xl p-2.5">
+                    <div class="flex gap-2">
+                        <input id="customExerciseInput" type="text" placeholder="Enter exercise name (e.g., Dips)" maxlength="35"
+                            class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                        <button id="saveCustomExerciseBtn" type="button"
+                            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold active:scale-95 transition">
+                            Save
+                        </button>
+                    </div>
+                    <!-- Manage Custom Exercises chip bar (visible when custom exercises exist) -->
+                    <div id="manageCustomExercisesSection" class="hidden pt-2 border-t border-slate-800/80">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Manage Custom Exercises</div>
+                        <div id="customExercisesChipList" class="flex flex-wrap gap-1.5">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Level Selection & Stepper Controls -->
+                <div class="pt-2 border-t border-slate-800/80 flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="levelSelect" class="text-xs font-bold uppercase tracking-wider text-slate-400">Level (1–31)</label>
                         <div class="flex items-center gap-2">
-                            <span id="levelCompletedTag" class="hidden text-[11px] font-bold text-emerald-400 flex items-center gap-1">
-                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
-                                Completed
+                            <span id="levelCompletedTag" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                                Completed ✓
                             </span>
-                            <button id="prepToggleBtn" type="button" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
-                                Get Ready: <span id="prepDurationLabel" class="text-amber-400 font-bold">5s</span>
+                            <button id="prepToggleBtn" type="button" title="Toggle Get Ready countdown duration"
+                                class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+                                Prep: <span id="prepDurationLabel">5s</span>
                             </button>
                         </div>
                     </div>
 
                     <div class="flex items-center gap-2">
                         <button id="levelMinusBtn" type="button" aria-label="Previous level"
-                            class="w-12 h-12 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 flex items-center justify-center text-xl font-black text-white transition">
+                            class="w-11 h-11 rounded-xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-700 text-slate-200 font-black text-lg flex items-center justify-center transition shrink-0">
                             −
                         </button>
-
-                        <div class="relative flex-1">
-                            <select id="levelSelect" class="w-full h-12 bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm sm:text-base font-extrabold text-white focus:outline-none focus:border-emerald-500">
-                                <!-- Populated dynamically via JS -->
-                            </select>
-                        </div>
-
+                        <select id="levelSelect" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-emerald-500">
+                            <!-- Populated dynamically via JS -->
+                        </select>
                         <button id="levelPlusBtn" type="button" aria-label="Next level"
-                            class="w-12 h-12 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 flex items-center justify-center text-xl font-black text-white transition">
+                            class="w-11 h-11 rounded-xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-700 text-slate-200 font-black text-lg flex items-center justify-center transition shrink-0">
                             +
                         </button>
                     </div>
 
-                    <!-- Key metrics for selected level -->
-                    <div class="grid grid-cols-3 gap-2 mt-2.5">
-                        <div class="bg-slate-950/90 border border-slate-800/90 rounded-xl p-2 text-center">
+                    <!-- Level Summary Metrics -->
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-2 text-center">
                             <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Reps / Set</div>
-                            <div id="infoReps" class="text-lg font-black text-white mt-0.5">1</div>
+                            <div id="infoReps" class="text-sm font-black text-white font-mono mt-0.5">1</div>
                         </div>
-                        <div class="bg-slate-950/90 border border-slate-800/90 rounded-xl p-2 text-center">
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Every (s)</div>
-                            <div id="infoInterval" class="text-lg font-black text-emerald-400 mt-0.5">60s</div>
+                        <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-2 text-center">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Every</div>
+                            <div id="infoInterval" class="text-sm font-black text-emerald-400 font-mono mt-0.5">60s</div>
                         </div>
-                        <div class="bg-slate-950/90 border border-slate-800/90 rounded-xl p-2 text-center">
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total (5 min)</div>
-                            <div id="infoTotal" class="text-lg font-black text-amber-400 mt-0.5">5</div>
+                        <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-2 text-center">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Reps</div>
+                            <div id="infoTotal" class="text-sm font-black text-amber-300 font-mono mt-0.5">5</div>
                         </div>
                     </div>
                 </div>
@@ -462,7 +487,8 @@
             SELECTED_EX: 'gtg_selected_exercise_v1',
             SELECTED_LVL: 'gtg_selected_level_v1',
             PREP_SEC: 'gtg_prep_seconds_v1',
-            MUTED: 'gtg_sound_muted_v1'
+            MUTED: 'gtg_sound_muted_v1',
+            WAKE_PREF: 'gtg_wake_lock_pref_v1'
         };
 
         // App state
@@ -474,6 +500,8 @@
             showAllHistory: false, // Toggle between top 20 recent and full log
             prepDuration: 5, // 5 or 10 seconds
             isMuted: false,
+            wakeLockDesired: false, // User toggle or active workout state
+            wakeLockMode: 'off',    // 'off' | 'native' | 'fallback'
 
             // Timer runtime state
             status: 'idle', // 'idle' | 'prep' | 'running' | 'paused' | 'finished'
@@ -485,15 +513,24 @@
             lastBeepSecond: null, // Prevents duplicate beeps at 3, 2, 1
             lastSetIndex: -1,     // Triggers GO cue + visual flash at each new set
             resetConfirmTimeout: null,
-            wakeLockSentinel: null
+            wakeLockSentinel: null,
+            noSleepVideo: null,
+            noSleepCanvasTimer: null
         };
 
         // DOM References
         const dom = {
             exerciseSelect: document.getElementById('exerciseSelect'),
+            deleteCustomExerciseBtn: document.getElementById('deleteCustomExerciseBtn'),
+            deleteExerciseConfirmBox: document.getElementById('deleteExerciseConfirmBox'),
+            deleteExerciseConfirmText: document.getElementById('deleteExerciseConfirmText'),
+            cancelDeleteExerciseBtn: document.getElementById('cancelDeleteExerciseBtn'),
+            confirmDeleteExerciseBtn: document.getElementById('confirmDeleteExerciseBtn'),
             customExerciseRow: document.getElementById('customExerciseRow'),
             customExerciseInput: document.getElementById('customExerciseInput'),
             saveCustomExerciseBtn: document.getElementById('saveCustomExerciseBtn'),
+            manageCustomExercisesSection: document.getElementById('manageCustomExercisesSection'),
+            customExercisesChipList: document.getElementById('customExercisesChipList'),
             bestLevelBadge: document.getElementById('bestLevelBadge'),
             levelSelect: document.getElementById('levelSelect'),
             levelMinusBtn: document.getElementById('levelMinusBtn'),
@@ -532,8 +569,9 @@
             muteToggleBtn: document.getElementById('muteToggleBtn'),
             iconSoundOn: document.getElementById('iconSoundOn'),
             iconSoundOff: document.getElementById('iconSoundOff'),
-            wakeLockBadge: document.getElementById('wakeLockBadge'),
+            wakeLockToggleBtn: document.getElementById('wakeLockToggleBtn'),
             wakeLockDot: document.getElementById('wakeLockDot'),
+            wakeLockLabel: document.getElementById('wakeLockLabel'),
 
             // Complete banner
             workoutCompleteBanner: document.getElementById('workoutCompleteBanner'),
@@ -646,45 +684,172 @@
             dom.intervalCountdownDisplay.classList.add('animate-number-pop');
         }
 
-        /* ==================== WAKE LOCK (PREVENT SCREEN SLEEP) ==================== */
-        async function requestWakeLock() {
-            if (!('wakeLock' in navigator)) return;
+        /* ==================== WAKE LOCK + IOS/MOBILE NOSLEEP FALLBACK ==================== */
+        function startNoSleepFallback() {
             try {
-                if (!state.wakeLockSentinel) {
-                    state.wakeLockSentinel = await navigator.wakeLock.request('screen');
-                    updateWakeLockUI(true);
-                    state.wakeLockSentinel.addEventListener('release', () => {
-                        state.wakeLockSentinel = null;
-                        updateWakeLockUI(false);
-                    });
+                if (!state.noSleepVideo) {
+                    // Create a tiny off-screen canvas stream rendered into a muted looping <video>
+                    // Keeps iOS Safari / Home Screen PWAs & older browsers awake without base64 blobs
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 16;
+                    canvas.height = 16;
+                    const ctx = canvas.getContext('2d');
+                    let toggle = false;
+
+                    const drawPulseFrame = () => {
+                        if (!ctx) return;
+                        ctx.fillStyle = toggle ? '#010101' : '#020202';
+                        ctx.fillRect(0, 0, 16, 16);
+                        toggle = !toggle;
+                    };
+                    drawPulseFrame();
+
+                    const video = document.createElement('video');
+                    video.setAttribute('playsinline', '');
+                    video.setAttribute('muted', '');
+                    video.muted = true;
+                    video.loop = true;
+                    video.style.position = 'fixed';
+                    video.style.width = '1px';
+                    video.style.height = '1px';
+                    video.style.opacity = '0.001';
+                    video.style.pointerEvents = 'none';
+                    video.style.bottom = '0';
+                    video.style.right = '0';
+
+                    if (typeof canvas.captureStream === 'function') {
+                        const stream = canvas.captureStream(1);
+                        video.srcObject = stream;
+                        state.noSleepCanvasTimer = setInterval(drawPulseFrame, 1000);
+                    }
+
+                    document.body.appendChild(video);
+                    state.noSleepVideo = video;
                 }
-            } catch (err) {
-                updateWakeLockUI(false);
+
+                const playPromise = state.noSleepVideo.play();
+                if (playPromise && typeof playPromise.then === 'function') {
+                    playPromise.then(() => {
+                        state.wakeLockMode = 'fallback';
+                        updateWakeLockUI();
+                    }).catch(() => {
+                        state.wakeLockMode = 'off';
+                        updateWakeLockUI();
+                    });
+                } else {
+                    state.wakeLockMode = 'fallback';
+                    updateWakeLockUI();
+                }
+            } catch (e) {
+                state.wakeLockMode = 'off';
+                updateWakeLockUI();
             }
         }
 
-        async function releaseWakeLock() {
+        function stopNoSleepFallback() {
+            if (state.noSleepCanvasTimer) {
+                clearInterval(state.noSleepCanvasTimer);
+                state.noSleepCanvasTimer = null;
+            }
+            if (state.noSleepVideo) {
+                try {
+                    state.noSleepVideo.pause();
+                    if (state.noSleepVideo.srcObject) {
+                        state.noSleepVideo.srcObject.getTracks().forEach(t => t.stop());
+                        state.noSleepVideo.srcObject = null;
+                    }
+                    state.noSleepVideo.remove();
+                } catch (e) {}
+                state.noSleepVideo = null;
+            }
+        }
+
+        async function enableScreenAwake(isManualToggle = false) {
+            state.wakeLockDesired = true;
+
+            // 1. Try standard Screen Wake Lock API first (requires HTTPS or localhost + user gesture)
+            if ('wakeLock' in navigator) {
+                try {
+                    if (!state.wakeLockSentinel) {
+                        state.wakeLockSentinel = await navigator.wakeLock.request('screen');
+                        state.wakeLockMode = 'native';
+                        stopNoSleepFallback();
+                        updateWakeLockUI();
+
+                        state.wakeLockSentinel.addEventListener('release', () => {
+                            state.wakeLockSentinel = null;
+                            if (!state.wakeLockDesired) {
+                                state.wakeLockMode = 'off';
+                                updateWakeLockUI();
+                            }
+                        });
+
+                        if (isManualToggle) {
+                            showToast('Screen Awake: ON (Wake Lock active)');
+                        }
+                        return true;
+                    } else {
+                        state.wakeLockMode = 'native';
+                        updateWakeLockUI();
+                        return true;
+                    }
+                } catch (err) {
+                    // Rejected (e.g., iOS PWA quirk, Low Power Mode, or non-HTTPS file://)
+                    state.wakeLockSentinel = null;
+                }
+            }
+
+            // 2. Fallback to silent looping video stream so iPhone / non-HTTPS still stays awake
+            startNoSleepFallback();
+            if (isManualToggle) {
+                const isHttps = window.isSecureContext;
+                if (!isHttps) {
+                    showToast('Screen Awake: ON (Fallback mode – use HTTPS for native lock)');
+                } else {
+                    showToast('Screen Awake: ON (Compatibility mode active)');
+                }
+            }
+            return true;
+        }
+
+        async function disableScreenAwake(isManualToggle = false) {
+            state.wakeLockDesired = false;
+            state.wakeLockMode = 'off';
+
             if (state.wakeLockSentinel) {
                 try {
                     await state.wakeLockSentinel.release();
                 } catch (e) {}
                 state.wakeLockSentinel = null;
             }
-            updateWakeLockUI(false);
+            stopNoSleepFallback();
+            updateWakeLockUI();
+
+            if (isManualToggle) {
+                showToast('Screen Awake: OFF');
+            }
         }
 
-        function updateWakeLockUI(active) {
-            if ('wakeLock' in navigator) {
-                dom.wakeLockBadge.classList.remove('hidden');
-                dom.wakeLockDot.className = active
-                    ? 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]'
-                    : 'w-2 h-2 rounded-full bg-slate-600';
+        function updateWakeLockUI() {
+            const isActive = state.wakeLockDesired && state.wakeLockMode !== 'off';
+
+            if (isActive) {
+                dom.wakeLockToggleBtn.className = 'flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-emerald-950/80 hover:bg-emerald-900/80 active:scale-95 border border-emerald-500/50 text-[11px] font-bold text-emerald-300 transition';
+                dom.wakeLockDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+                dom.wakeLockLabel.textContent = 'Screen: ON';
+            } else {
+                dom.wakeLockToggleBtn.className = 'flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 border border-slate-700/80 text-[11px] font-bold text-slate-400 transition';
+                dom.wakeLockDot.className = 'w-2 h-2 rounded-full bg-slate-600';
+                dom.wakeLockLabel.textContent = 'Screen: OFF';
             }
         }
 
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && (state.status === 'prep' || state.status === 'running')) {
-                requestWakeLock();
+            if (document.visibilityState === 'visible') {
+                const isWorkoutActive = state.status === 'prep' || state.status === 'running';
+                if (state.wakeLockDesired || isWorkoutActive) {
+                    enableScreenAwake(false);
+                }
             }
         });
 
@@ -720,6 +885,7 @@
                 if (savedPrep === 5 || savedPrep === 10) state.prepDuration = savedPrep;
 
                 state.isMuted = localStorage.getItem(STORAGE_KEYS.MUTED) === 'true';
+                state.wakeLockDesired = localStorage.getItem(STORAGE_KEYS.WAKE_PREF) === 'true';
             } catch (e) {
                 // Fallback to defaults
             }
@@ -739,6 +905,66 @@
                 }
             });
             return set;
+        }
+
+        function isCustomExercise(exerciseName) {
+            if (!exerciseName) return false;
+            const isPreset = PRESET_EXERCISES.some(p => p.toLowerCase() === exerciseName.toLowerCase());
+            if (isPreset) return false;
+            return state.customExercises.some(c => c.toLowerCase() === exerciseName.toLowerCase());
+        }
+
+        function removeCustomExerciseByName(targetName) {
+            if (!isCustomExercise(targetName)) return;
+
+            state.customExercises = state.customExercises.filter(
+                ex => ex.toLowerCase() !== targetName.toLowerCase()
+            );
+            try {
+                localStorage.setItem(STORAGE_KEYS.EXERCISES, JSON.stringify(state.customExercises));
+            } catch (e) {}
+
+            // If the deleted exercise was currently active, switch back to default preset
+            if (state.selectedExercise.toLowerCase() === targetName.toLowerCase()) {
+                state.selectedExercise = PRESET_EXERCISES[0];
+                try {
+                    localStorage.setItem(STORAGE_KEYS.SELECTED_EX, state.selectedExercise);
+                } catch (e) {}
+            }
+
+            dom.deleteExerciseConfirmBox.classList.add('hidden');
+            renderExerciseOptions();
+            renderLevelDropdown();
+            updateSetupUI();
+            renderFullTable();
+            showToast('Exercise removed');
+        }
+
+        function renderCustomExerciseChips() {
+            dom.customExercisesChipList.innerHTML = '';
+            if (state.customExercises.length === 0) {
+                dom.manageCustomExercisesSection.classList.add('hidden');
+                return;
+            }
+
+            dom.manageCustomExercisesSection.classList.remove('hidden');
+            state.customExercises.forEach(ex => {
+                const chip = document.createElement('div');
+                chip.className = 'inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-200';
+                chip.innerHTML = `
+                    <span class="truncate max-w-[140px]">${escapeHtml(ex)}</span>
+                    <button type="button" aria-label="Remove ${escapeHtml(ex)}"
+                        class="p-0.5 rounded hover:bg-rose-950/70 text-slate-400 hover:text-rose-400 transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                `;
+                chip.querySelector('button').addEventListener('click', () => {
+                    removeCustomExerciseByName(ex);
+                });
+                dom.customExercisesChipList.appendChild(chip);
+            });
         }
 
         /* ==================== UI RENDERING (SETUP & TABLE) ==================== */
@@ -761,13 +987,14 @@
 
             const customOpt = document.createElement('option');
             customOpt.value = '__custom__';
-            customOpt.textContent = '+ Add custom exercise...';
+            customOpt.textContent = '+ Add / manage custom exercises...';
             dom.exerciseSelect.appendChild(customOpt);
 
             if (!allOptions.includes(state.selectedExercise)) {
                 state.selectedExercise = allOptions[0];
             }
             dom.exerciseSelect.value = state.selectedExercise;
+            renderCustomExerciseChips();
         }
 
         function renderLevelDropdown() {
@@ -823,6 +1050,13 @@
             dom.levelMinusBtn.disabled = isLocked || state.selectedLevel <= 1;
             dom.levelPlusBtn.disabled = isLocked || state.selectedLevel >= 31;
             dom.setupPanel.classList.toggle('opacity-70', isLocked);
+
+            // Show delete button only when a custom exercise is active and timer is not locked
+            const canDeleteCurrent = !isLocked && isCustomExercise(state.selectedExercise);
+            dom.deleteCustomExerciseBtn.classList.toggle('hidden', !canDeleteCurrent);
+            if (!canDeleteCurrent) {
+                dom.deleteExerciseConfirmBox.classList.add('hidden');
+            }
 
             // Sound icon state
             dom.iconSoundOn.classList.toggle('hidden', state.isMuted);
@@ -1175,14 +1409,16 @@
                 dom.workoutCompleteBanner.classList.add('hidden');
                 updateSetupUI();
                 updateStartPauseButton('pause');
-                requestWakeLock();
+                enableScreenAwake(false);
                 tickLoop(performance.now());
             } else if (state.status === 'prep' || state.status === 'running') {
                 // Pause workout
                 state.pausedFrom = state.status;
                 state.status = 'paused';
                 if (state.timerRafId) cancelAnimationFrame(state.timerRafId);
-                releaseWakeLock();
+                if (localStorage.getItem(STORAGE_KEYS.WAKE_PREF) !== 'true') {
+                    disableScreenAwake(false);
+                }
 
                 applyCardTheme('paused');
                 dom.phaseBadge.textContent = 'PAUSED';
@@ -1195,7 +1431,7 @@
                 state.status = state.pausedFrom || 'running';
                 state.lastTickTime = performance.now();
                 updateStartPauseButton('pause');
-                requestWakeLock();
+                enableScreenAwake(false);
                 tickLoop(performance.now());
             }
         }
@@ -1207,7 +1443,9 @@
             state.workoutElapsedMs = 0;
             state.lastBeepSecond = null;
             state.lastSetIndex = -1;
-            releaseWakeLock();
+            if (localStorage.getItem(STORAGE_KEYS.WAKE_PREF) !== 'true') {
+                disableScreenAwake(false);
+            }
             updateSetupUI();
             resetTimerDisplayToSelectedLevel();
         }
@@ -1345,7 +1583,9 @@
         function completeWorkout() {
             state.status = 'finished';
             if (state.timerRafId) cancelAnimationFrame(state.timerRafId);
-            releaseWakeLock();
+            if (localStorage.getItem(STORAGE_KEYS.WAKE_PREF) !== 'true') {
+                disableScreenAwake(false);
+            }
             playVictorySignal();
             triggerSetStartFlash();
 
@@ -1428,8 +1668,11 @@
             // Exercise selector
             dom.exerciseSelect.addEventListener('change', (e) => {
                 const val = e.target.value;
+                dom.deleteExerciseConfirmBox.classList.add('hidden');
                 if (val === '__custom__') {
                     dom.customExerciseRow.classList.remove('hidden');
+                    dom.deleteCustomExerciseBtn.classList.add('hidden');
+                    renderCustomExerciseChips();
                     dom.customExerciseInput.focus();
                 } else {
                     dom.customExerciseRow.classList.add('hidden');
@@ -1439,6 +1682,21 @@
                     updateSetupUI();
                     renderFullTable();
                 }
+            });
+
+            // Delete currently selected custom exercise (inline confirmation)
+            dom.deleteCustomExerciseBtn.addEventListener('click', () => {
+                if (!isCustomExercise(state.selectedExercise)) return;
+                dom.deleteExerciseConfirmText.textContent = `Delete "${state.selectedExercise}"?`;
+                dom.deleteExerciseConfirmBox.classList.remove('hidden');
+            });
+
+            dom.cancelDeleteExerciseBtn.addEventListener('click', () => {
+                dom.deleteExerciseConfirmBox.classList.add('hidden');
+            });
+
+            dom.confirmDeleteExerciseBtn.addEventListener('click', () => {
+                removeCustomExerciseByName(state.selectedExercise);
             });
 
             // Save custom exercise
@@ -1562,6 +1820,18 @@
                 }
             });
 
+            // Wake Lock manual toggle button
+            dom.wakeLockToggleBtn.addEventListener('click', async () => {
+                const currentlyActive = state.wakeLockDesired && state.wakeLockMode !== 'off';
+                if (currentlyActive) {
+                    localStorage.setItem(STORAGE_KEYS.WAKE_PREF, 'false');
+                    await disableScreenAwake(true);
+                } else {
+                    localStorage.setItem(STORAGE_KEYS.WAKE_PREF, 'true');
+                    await enableScreenAwake(true);
+                }
+            });
+
             // Clear history (inline confirmation)
             dom.clearHistoryBtn.addEventListener('click', () => {
                 if (state.history.length === 0) return;
@@ -1602,7 +1872,7 @@
             updateSetupUI();
             renderHistory();
             renderFullTable();
-            updateWakeLockUI(false);
+            updateWakeLockUI();
             bindEvents();
         });
     </script>
